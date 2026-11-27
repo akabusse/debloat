@@ -9,64 +9,95 @@ function Write-Log {
     param([string]$Mesaj, [string]$Seviye = "BILGI")
     $Zaman = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     $Satir = "[$Zaman] [$Seviye] $Mesaj"
-    try { Add-Content -Path $LogFile -Value $Satir -Encoding UTF8 -ErrorAction SilentlyContinue } catch {}
+    try {
+        Add-Content -Path $LogFile -Value $Satir -Encoding UTF8 -ErrorAction SilentlyContinue
+    } catch {}
 }
 
-if (!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
-    [Security.Principal.WindowsBuiltInRole]"Administrator")) {
-    Start-Process PowerShell.exe -ArgumentList (
-        "-NoProfile -ExecutionPolicy Bypass -File `"{0}`"" -f $PSCommandPath
-    ) -Verb RunAs
-    Exit
+# YONETICI YETKISI KONTROLU
+
+$IsAdmin = ([Security.Principal.WindowsPrincipal]::new(
+    [Security.Principal.WindowsIdentity]::GetCurrent()
+)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+if (-not $IsAdmin) {
+    try {
+        Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList (
+            "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        )
+    }
+    catch {
+        Write-Host "Yonetici izni alinamadi: $_" -ForegroundColor Red
+        Pause
+    }
+    exit
 }
 
-$Host.UI.RawUI.WindowTitle = $myInvocation.MyCommand.Definition + " (Yonetici)"
+$Host.UI.RawUI.WindowTitle = $MyInvocation.MyCommand.Definition + " (Yonetici)"
 $Host.UI.RawUI.BackgroundColor = "Black"
 $Host.PrivateData.ProgressBackgroundColor = "Black"
 $Host.PrivateData.ProgressForegroundColor = "White"
+
 Clear-Host
+
 Write-Log "Kisisellestirme betigi baslatildi."
+
 Write-Host "1. Kisisellestirme ve Cihazlar: Ozellestirilmis ve Performans (Onerilen)"
 Write-Host "2. Kisisellestirme ve Cihazlar: Varsayilan`n"
 
-while ($true) {$choice = Read-Host "Seciminiz"
+while ($true) {
+    $choice = Read-Host "Seciminiz"
 
     if ($choice -match '^[1-2]$') {
         switch ($choice) {
             1 {
                 Clear-Host
                 try {
+
                     cmd /c "reg add `"HKCU\Control Panel\Desktop`" /v `"Wallpaper`" /t REG_SZ /d `"`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers`" /v `"BackgroundType`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize`" /v `"AppsUseLightTheme`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize`" /v `"ColorPrevalence`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize`" /v `"EnableTransparency`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize`" /v `"SystemUsesLightTheme`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize`" /v `"AppsUseLightTheme`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent`" /v `"StartColorMenu`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent`" /v `"AccentColorMenu`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\DWM`" /v `"EnableWindowColorization`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
-                    
-                    # Siyah renkler için güncellenen DWM ayarları (Mavi tonlar kaldırıldı)
+
+                    # SIYAH RENK AYARLARI
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\DWM`" /v `"AccentColor`" /t REG_DWORD /d `"4278190080`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\DWM`" /v `"ColorizationColor`" /t REG_DWORD /d `"4278190080`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\DWM`" /v `"ColorizationAfterglow`" /t REG_DWORD /d `"4278190080`" /f >nul 2>&1"
-                    
+
                     cmd /c "reg add `"HKCU\Control Panel\Colors`" /v `"Background`" /t REG_SZ /d `"0 0 0`" /f >nul 2>&1"
+
+                    # MASAUSTU SIMGELERI
 
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\ClassicStartMenu`" /v `"{645FF040-5081-101B-9F08-00AA002F954E}`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel`" /v `"{645FF040-5081-101B-9F08-00AA002F954E}`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
+
+                    # BASLAT MENUSU
 
                     cmd /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer`" /v `"ShowOrHideMostUsedApps`" /t REG_DWORD /d `"2`" /f >nul 2>&1"
                     cmd /c "reg add `"HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Start`" /v `"HideRecommendedSection`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
                     cmd /c "reg add `"HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Education`" /v `"IsEducationEnvironment`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
                     cmd /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer`" /v `"HideRecommendedSection`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"Start_Layout`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer`" /v `"HideRecentlyAddedApps`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
                     cmd /c "reg add `"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer`" /v `"HideRecentlyAddedApps`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"Start_AccountNotifications`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"Start_RecoPersonalizedSites`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"Start_TrackDocs`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
+                    # GOREV CUBUGU
 
                     cmd /c "reg add `"HKCU\Software\Microsoft\TabletTip\1.7`" /v `"TipbandDesiredVisibility`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"IconSizePreference`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
@@ -75,26 +106,37 @@ while ($true) {$choice = Read-Host "Seciminiz"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"TaskbarMn`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"ShowTaskViewButton`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Search`" /v `"SearchboxTaskbarMode`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Dsh`" /v `"AllowNewsAndInterests`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"ShowCopilotButton`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"IsEnabled`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer`" /v `"HideSCAMeetNow`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
                     cmd /c "reg add `"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds`" /v `"EnableFeeds`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer`" /v `"EnableAutoTray`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
+                    # AYDINLATMA VE KLAVYE
 
                     cmd /c "reg add `"HKCU\Software\Microsoft\Lighting`" /v `"AmbientLightingEnabled`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Lighting`" /v `"ControlledByForegroundApp`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Lighting`" /v `"UseSystemAccentColor`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\TabletTip\1.7`" /v `"IsKeyBackgroundEnabled`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
+
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"Start_IrisRecommendations`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Start`" /v `"ShowRecentList`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`" /v `"TaskbarSn`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
 
+                    # INTENT AYARLARI
+
                     $intents = @("developer", "gaming", "family", "creative", "schoolwork", "entertainment", "business")
-                    foreach ($intent in$intents) {
+
+                    foreach ($intent in $intents) {
                         cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\CloudExperienceHost\Intent\$intent`" /v `"Intent`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                         cmd /c "reg add `"HKCU\Software\Microsoft\Windows\CurrentVersion\CloudExperienceHost\Intent\$intent`" /v `"Priority`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     }
+
+                    # USB, YAZICI VE DOKUNMATIK
 
                     cmd /c "reg add `"HKCU\Software\Microsoft\Shell\USB`" /v `"NotifyOnUsbErrors`" /t REG_DWORD /d `"0`" /f >nul 2>&1"
                     cmd /c "reg add `"HKCU\Software\Microsoft\Windows NT\CurrentVersion\Windows`" /v `"LegacyDefaultPrinterMode`" /t REG_DWORD /d `"1`" /f >nul 2>&1"
@@ -104,17 +146,20 @@ while ($true) {$choice = Read-Host "Seciminiz"
 
                     Write-Log "Kisisellestirme ve cihaz ayarlari uygulandi."
                     Write-Host "Kisisellestirme ve cihaz ayarlari basariyla uygulandi." -ForegroundColor Green
-                } catch {
+                }
+                catch {
                     Write-Log "Kisisellestirme ayarlama hatasi: $_" "HATA"
                     Write-Host "Hata olustu: $_" -ForegroundColor Red
                 }
+
                 Pause
                 exit
             }
-
-            2 {
+ 2 {
                 Clear-Host
+
                 try {
+
                     $regKeys = @(
                         "HKCU\Control Panel\Desktop\Wallpaper",
                         "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers\BackgroundType",
@@ -167,12 +212,24 @@ while ($true) {$choice = Read-Host "Seciminiz"
                         "HKCU\Software\Microsoft\TabletTip\EmbeddedInkControl\EnableInkingWithTouch"
                     )
 
-                    foreach ($key in $regKeys) {$parts = $key -split '\\'$valueName = $parts[-1]$regPath = $parts[0..($parts.Length - 2)] -join '\'
+                    # DUZELTILMIS KAYIT DEFTERI SILME DONGUSU
+
+                    foreach ($key in $regKeys) {
+
+                        $parts = $key -split '\\'
+
+                        $valueName = $parts[-1]
+
+                        $regPath = $parts[0..($parts.Length - 2)] -join '\'
+
                         cmd /c "reg delete `"$regPath`" /v `"$valueName`" /f >nul 2>&1"
                     }
 
+                    # INTENT AYARLARINI SIL
+
                     $intents = @("developer", "gaming", "family", "creative", "schoolwork", "entertainment", "business")
-                    foreach ($intent in$intents) {
+
+                    foreach ($intent in $intents) {
                         cmd /c "reg delete `"HKCU\Software\Microsoft\Windows\CurrentVersion\CloudExperienceHost\Intent\$intent`" /f >nul 2>&1"
                     }
 
@@ -180,15 +237,18 @@ while ($true) {$choice = Read-Host "Seciminiz"
 
                     Write-Log "Kisisellestirme ve cihaz ayarlari varsayilana donduruldu."
                     Write-Host "Kisisellestirme ve cihaz ayarlari varsayilan ayarlara donduruldu." -ForegroundColor Green
-                } catch {
+                }
+                catch {
                     Write-Log "Kisisellestirme varsayilana dondurme hatasi: $_" "HATA"
                     Write-Host "Hata olustu: $_" -ForegroundColor Red
                 }
+
                 Pause
                 exit
             }
         }
-    } else {
+    }
+    else {
         Write-Host "Gecersiz secim. Lutfen 1 veya 2 secin." -ForegroundColor Red
     }
 }
